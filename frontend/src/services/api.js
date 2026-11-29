@@ -310,9 +310,7 @@ api.interceptors.response.use(
       !error.config?.url?.includes('/auth/register')
     ) {
       localStorage.removeItem('token');
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
-        window.location.href = '/login';
-      }
+      window.location.hash = '#/login';
     }
     return Promise.reject(error);
   }
