@@ -1,0 +1,464 @@
+{
+  "info": {
+    "_postman_id": "campus-portal-api-collection",
+    "name": "Campus Placement Portal API",
+    "description": "Complete API collection for Campus Placement & Internship Management Portal",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api", "type": "string" },
+    { "key": "studentToken", "value": "", "type": "string" },
+    { "key": "recruiterToken", "value": "", "type": "string" },
+    { "key": "officerToken", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "jobId", "value": "", "type": "string" },
+    { "key": "applicationId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register Student",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "const json = pm.response.json();", "pm.test('Has token', () => pm.expect(json.data).to.have.property('token'));", "pm.collectionVariables.set('studentToken', json.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Rahul Sharma\",\n  \"email\": \"rahul.student@test.com\",\n  \"password\": \"Test@1234\",\n  \"role\": \"student\",\n  \"registrationNumber\": \"CSE2021001\",\n  \"department\": \"CSE\",\n  \"branch\": \"Computer Science\",\n  \"graduationYear\": 2025\n}" }
+          }
+        },
+        {
+          "name": "Register Recruiter",
+          "event": [{ "listen": "test", "script": { "exec": ["const json = pm.response.json();", "pm.collectionVariables.set('recruiterToken', json.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Priya Recruiter\",\n  \"email\": \"priya.recruiter@google.com\",\n  \"password\": \"Test@1234\",\n  \"role\": \"recruiter\",\n  \"companyName\": \"Google India\",\n  \"designation\": \"HR Manager\"\n}" }
+          }
+        },
+        {
+          "name": "Register Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["const json = pm.response.json();", "pm.collectionVariables.set('adminToken', json.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Admin User\",\n  \"email\": \"admin@campus.edu\",\n  \"password\": \"Admin@1234\",\n  \"role\": \"admin\"\n}" }
+          }
+        },
+        {
+          "name": "Login Student",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.collectionVariables.set('studentToken', json.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"rahul.student@test.com\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Login Recruiter",
+          "event": [{ "listen": "test", "script": { "exec": ["const json = pm.response.json();", "pm.collectionVariables.set('recruiterToken', json.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"priya.recruiter@google.com\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Login - Wrong Password (should fail)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"rahul.student@test.com\",\n  \"password\": \"wrongpassword\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Student",
+      "item": [
+        {
+          "name": "Get Student Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/profile",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Update Student Profile",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/students/profile",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"cgpa\": 8.5,\n  \"currentSemester\": 7,\n  \"skills\": [\"JavaScript\", \"React\", \"Node.js\", \"MongoDB\"],\n  \"linkedinUrl\": \"https://linkedin.com/in/rahul-sharma\",\n  \"githubUrl\": \"https://github.com/rahul-sharma\",\n  \"phone\": \"+91 9876543210\",\n  \"projects\": [\n    {\n      \"title\": \"E-Commerce Platform\",\n      \"description\": \"Full-stack e-commerce with React and Node.js\",\n      \"tech\": [\"React\", \"Node.js\", \"MongoDB\"],\n      \"link\": \"https://github.com/rahul/ecommerce\"\n    }\n  ],\n  \"certifications\": [\n    {\n      \"name\": \"AWS Cloud Practitioner\",\n      \"issuer\": \"Amazon Web Services\",\n      \"year\": 2024,\n      \"link\": \"https://aws.amazon.com/cert/123\"\n    }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Get My Applications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/applications",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "💼 Jobs",
+      "item": [
+        {
+          "name": "Get All Jobs (Student)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/jobs?page=1&limit=10&search=engineer&jobType=full_time",
+              "host": ["{{baseUrl}}"],
+              "path": ["jobs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "engineer" },
+                { "key": "jobType", "value": "full_time" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Get Job by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/jobs/{{jobId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Create Job (Recruiter)",
+          "event": [{ "listen": "test", "script": { "exec": ["const json = pm.response.json();", "if(json.data && json.data._id) pm.collectionVariables.set('jobId', json.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/jobs",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Software Development Engineer\",\n  \"description\": \"We are looking for a passionate software engineer to join our growing team. You will work on cutting-edge products used by millions.\",\n  \"jobType\": \"full_time\",\n  \"workMode\": \"hybrid\",\n  \"location\": \"Bangalore, India\",\n  \"salaryMin\": 1200000,\n  \"salaryMax\": 2000000,\n  \"requiredSkills\": [\"JavaScript\", \"React\", \"Node.js\", \"MongoDB\"],\n  \"minCgpa\": 7.5,\n  \"eligibleBranches\": [\"CSE\", \"IT\", \"ECE\"],\n  \"graduationYear\": 2025,\n  \"backlogs\": 0,\n  \"deadline\": \"2025-03-31T23:59:59.000Z\",\n  \"openings\": 10,\n  \"selectionProcess\": [\"Online Assessment\", \"Technical Interview Round 1\", \"Technical Interview Round 2\", \"HR Interview\"]\n}" }
+          }
+        },
+        {
+          "name": "Approve Job (Officer/Admin)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/jobs/{{jobId}}/approve",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }]
+          }
+        },
+        {
+          "name": "Reject Job (Officer/Admin)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/jobs/{{jobId}}/reject",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Incomplete company information provided.\"\n}" }
+          }
+        },
+        {
+          "name": "Bookmark Job (Student)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/jobs/{{jobId}}/bookmark",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Student Cannot Create Job (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/jobs",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"title\": \"Test Job\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📋 Applications",
+      "item": [
+        {
+          "name": "Apply for Job",
+          "event": [{ "listen": "test", "script": { "exec": ["const json = pm.response.json();", "if(json.data && json.data._id) pm.collectionVariables.set('applicationId', json.data._id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/applications",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"coverLetter\": \"I am very excited about this opportunity at Google. My skills in JavaScript, React, and Node.js align perfectly with the role requirements.\"\n}" }
+          }
+        },
+        {
+          "name": "Duplicate Application (should fail 409)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 409 - Duplicate', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/applications",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"coverLetter\": \"Applying again.\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Applications (Student)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/applications/my",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Get Application by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/applications/{{applicationId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Update Application Status - Shortlist (Recruiter)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/applications/{{applicationId}}/status",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"shortlisted\",\n  \"note\": \"Strong profile, proceeding to next round.\"\n}" }
+          }
+        },
+        {
+          "name": "Update Application Status - Select (Recruiter)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/applications/{{applicationId}}/status",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"selected\",\n  \"note\": \"Congratulations! You have been selected.\"\n}" }
+          }
+        },
+        {
+          "name": "Withdraw Application (Student)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/applications/{{applicationId}}/withdraw",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏢 Recruiter",
+      "item": [
+        {
+          "name": "Recruiter Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/recruiters/dashboard",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }]
+          }
+        },
+        {
+          "name": "Get Recruiter Jobs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/recruiters/jobs",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }]
+          }
+        },
+        {
+          "name": "Get Job Applicants",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/recruiters/jobs/{{jobId}}/applicants?minCgpa=7&status=shortlisted",
+              "host": ["{{baseUrl}}"],
+              "path": ["recruiters", "jobs", "{{jobId}}", "applicants"],
+              "query": [
+                { "key": "minCgpa", "value": "7" },
+                { "key": "status", "value": "shortlisted" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗓️ Interviews",
+      "item": [
+        {
+          "name": "Schedule Interview",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/interviews",
+            "header": [{ "key": "Authorization", "value": "Bearer {{recruiterToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"date\": \"2025-02-15\",\n  \"time\": \"10:00\",\n  \"type\": \"online\",\n  \"meetingLink\": \"https://meet.google.com/abc-defg-hij\",\n  \"round\": 1,\n  \"notes\": \"Please prepare for data structures and algorithms questions.\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Interviews (Student)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/interviews",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔔 Notifications",
+      "item": [
+        {
+          "name": "Get Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Get Unread Count",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications/unread-count",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        },
+        {
+          "name": "Mark All as Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/notifications/read-all",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🎓 Placement Officer",
+      "item": [
+        {
+          "name": "Placement Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/placement/dashboard",
+            "header": [{ "key": "Authorization", "value": "Bearer {{officerToken}}" }]
+          }
+        },
+        {
+          "name": "Get Pending Approvals",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/placement/approvals",
+            "header": [{ "key": "Authorization", "value": "Bearer {{officerToken}}" }]
+          }
+        },
+        {
+          "name": "Create Placement Drive",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/placement/drives",
+            "header": [{ "key": "Authorization", "value": "Bearer {{officerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Spring 2025 Placement Drive\",\n  \"description\": \"Annual campus placement drive for 2025 batch\",\n  \"startDate\": \"2025-01-15\",\n  \"endDate\": \"2025-04-30\"\n}" }
+          }
+        },
+        {
+          "name": "Get Placement Statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/placement/stats",
+            "header": [{ "key": "Authorization", "value": "Bearer {{officerToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚙️ Admin",
+      "item": [
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }]
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?page=1&limit=20&role=student",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "role", "value": "student" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }]
+          }
+        },
+        {
+          "name": "Change User Role",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/admin/users/USER_ID_HERE/role",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"placement_officer\"\n}" }
+          }
+        },
+        {
+          "name": "Get Analytics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/analytics",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }]
+          }
+        },
+        {
+          "name": "Get Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/audit-logs?page=1&limit=50",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }]
+          }
+        },
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/departments",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Artificial Intelligence & Machine Learning\",\n  \"code\": \"AIML\"\n}" }
+          }
+        },
+        {
+          "name": "Student Cannot Access Admin (should fail 403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/dashboard",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
