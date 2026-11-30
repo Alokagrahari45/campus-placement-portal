@@ -36,7 +36,7 @@ The **Campus Placement & Internship Management Portal** solves this by establish
 ## 🌐 Single-URL Architecture
 
 The entire project operates smoothly under **ONE SINGLE UNIFIED URL**:
-### 👉 https://campus-placement-portal-alok.netlify.app
+### 👉  https://alokagrahari45.github.io/campus-placement-portal/
 
 > No separate links for Login, Register, Dashboards, or Backend are exposed to the user. The Vite development server seamlessly proxies `/api` and `/uploads` directly to the Express backend internally.
 
