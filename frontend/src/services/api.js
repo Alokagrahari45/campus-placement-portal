@@ -12,20 +12,14 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-const api = axios.create({
-  baseURL: API_BASE,
-  withCredentials: true,
-  headers: { 'Content-Type': 'application/json' },
-  timeout: 4000,
-});
+// When VITE_API_URL is not set (GitHub Pages / Netlify static demo) use the local
+// fallback adapter so every API call resolves instantly with mock data.
+// This prevents the 4-second timeout that was logging users out and causing white screens.
+const IS_DEMO_MODE = !import.meta.env.VITE_API_URL;
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-// Client-side fallback handler when backend is offline or on cloud host (Netlify / Vercel)
+// ---------------------------------------------------------------------------
+// Client-side fallback: returns mock data for every endpoint
+// ---------------------------------------------------------------------------
 const handleFallback = (config) => {
   const url = config.url || '';
   const method = (config.method || 'get').toLowerCase();
@@ -71,7 +65,11 @@ const handleFallback = (config) => {
         _id: 'user_' + Date.now(),
         name: body.email.split('@')[0],
         email: body.email,
-        role: body.email.includes('recruiter') ? 'recruiter' : body.email.includes('admin') ? 'admin' : 'student',
+        role: body.email.includes('recruiter')
+          ? 'recruiter'
+          : body.email.includes('admin')
+          ? 'admin'
+          : 'student',
         registrationNumber: 'REG' + Math.floor(Math.random() * 100000),
         graduationYear: 2025,
         branch: 'Computer Science',
@@ -89,14 +87,22 @@ const handleFallback = (config) => {
     };
   }
 
-  // 3. Auth Me
+  // 3. Auth Me — ALWAYS return a valid user to prevent session loss in demo mode
   if (url.includes('/auth/me')) {
     let user;
     try {
       user = JSON.parse(localStorage.getItem('portal_current_user'));
     } catch {}
     if (!user) {
-      user = getStoredUsers()[0];
+      // Fall back to first seeded demo user
+      const allUsers = getStoredUsers();
+      user = allUsers[0] || {
+        id: 'user_student_1',
+        _id: 'user_student_1',
+        name: 'Demo Student',
+        email: 'student@demo.com',
+        role: 'student',
+      };
     }
     return {
       data: {
@@ -118,7 +124,13 @@ const handleFallback = (config) => {
     };
   }
 
-  // 4. Jobs List
+  // 4. Auth Logout
+  if (url.includes('/auth/logout')) {
+    localStorage.removeItem('portal_current_user');
+    return { data: { success: true, message: 'Logged out' } };
+  }
+
+  // 5. Jobs List
   if (url.includes('/jobs') && method === 'get' && !url.match(/\/jobs\/[\w-]+$/)) {
     const allJobs = getStoredJobs();
     const params = config.params || {};
@@ -134,7 +146,9 @@ const handleFallback = (config) => {
       );
     }
     if (params.company) {
-      filtered = filtered.filter((j) => j.company?.name?.toLowerCase().includes(params.company.toLowerCase()));
+      filtered = filtered.filter((j) =>
+        j.company?.name?.toLowerCase().includes(params.company.toLowerCase())
+      );
     }
     if (params.jobType) {
       filtered = filtered.filter((j) => j.jobType === params.jobType);
@@ -143,9 +157,10 @@ const handleFallback = (config) => {
       filtered = filtered.filter((j) => j.workMode === params.workMode);
     }
     if (params.minSalary) {
-      filtered = filtered.filter((j) => (j.salaryMin || j.stipend || 0) >= parseFloat(params.minSalary));
+      filtered = filtered.filter(
+        (j) => (j.salaryMin || j.stipend || 0) >= parseFloat(params.minSalary)
+      );
     }
-
     if (params.sortBy === 'salary') {
       filtered.sort((a, b) => (b.salaryMax || 0) - (a.salaryMax || 0));
     } else if (params.sortBy === 'deadline') {
@@ -161,20 +176,16 @@ const handleFallback = (config) => {
     };
   }
 
-  // 5. Job Detail
+  // 6. Job Detail
   const jobMatch = url.match(/\/jobs\/([\w-]+)$/);
   if (jobMatch && method === 'get') {
     const jobId = jobMatch[1];
-    const job = getStoredJobs().find((j) => j._id === jobId || j.id === jobId) || getStoredJobs()[0];
-    return {
-      data: {
-        success: true,
-        data: job,
-      },
-    };
+    const job =
+      getStoredJobs().find((j) => j._id === jobId || j.id === jobId) || getStoredJobs()[0];
+    return { data: { success: true, data: job } };
   }
 
-  // 6. Bookmarks
+  // 7. Bookmarks
   if (url.includes('/students/bookmarks') && method === 'get') {
     const bookmarkedIds = getStoredBookmarks();
     const jobs = getStoredJobs().filter((j) => bookmarkedIds.includes(j._id || j.id));
@@ -185,25 +196,22 @@ const handleFallback = (config) => {
       },
     };
   }
-
   if (url.includes('/students/bookmarks') && method === 'post') {
     const parts = url.split('/');
-    const jobId = parts[parts.length - 1];
-    saveBookmark(jobId);
+    saveBookmark(parts[parts.length - 1]);
     return { data: { success: true, message: 'Job bookmarked' } };
   }
-
   if (url.includes('/students/bookmarks') && method === 'delete') {
     const parts = url.split('/');
-    const jobId = parts[parts.length - 1];
-    removeBookmark(jobId);
+    removeBookmark(parts[parts.length - 1]);
     return { data: { success: true, message: 'Bookmark removed' } };
   }
 
-  // 7. Applications
+  // 8. Applications
   if (url.includes('/applications') && method === 'post') {
     const jobId = body.job || url.split('/')[url.split('/').length - 2];
-    const job = getStoredJobs().find((j) => j._id === jobId || j.id === jobId) || getStoredJobs()[0];
+    const job =
+      getStoredJobs().find((j) => j._id === jobId || j.id === jobId) || getStoredJobs()[0];
     const newApp = {
       _id: 'app_' + Date.now(),
       job,
@@ -220,7 +228,6 @@ const handleFallback = (config) => {
       },
     };
   }
-
   if (url.includes('/applications/my') || (url.includes('/applications') && method === 'get')) {
     const apps = getStoredApplications();
     return {
@@ -232,7 +239,7 @@ const handleFallback = (config) => {
     };
   }
 
-  // 8. Student Profile
+  // 9. Student Profile
   if (url.includes('/students/profile') && method === 'get') {
     let user;
     try {
@@ -256,7 +263,6 @@ const handleFallback = (config) => {
       },
     };
   }
-
   if (url.includes('/students/profile') && method === 'put') {
     return {
       data: {
@@ -267,29 +273,50 @@ const handleFallback = (config) => {
     };
   }
 
-  // 9. Interviews
+  // 10. Interviews
   if (url.includes('/interviews')) {
-    return {
-      data: {
-        success: true,
-        data: [],
-      },
-    };
+    return { data: { success: true, data: [] } };
   }
 
   // Default empty success
+  return { data: { success: true, data: [] } };
+};
+
+// ---------------------------------------------------------------------------
+// Axios instance
+// ---------------------------------------------------------------------------
+const demoAdapter = async (config) => {
+  // Simulate a tiny async tick so React state updates work correctly
+  await new Promise((r) => setTimeout(r, 0));
+  const result = handleFallback(config);
   return {
-    data: {
-      success: true,
-      data: [],
-    },
+    data: result.data,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    config,
+    request: {},
   };
 };
+
+const api = axios.create({
+  baseURL: API_BASE,
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+  timeout: IS_DEMO_MODE ? 1500 : 10000,
+  ...(IS_DEMO_MODE && { adapter: demoAdapter }),
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
 
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    // If Network Error or connection refused (happens when local backend is unreachable on Netlify):
+    // If Network Error or connection refused (happens when local backend is unreachable):
     const isNetworkError =
       error.message === 'Network Error' ||
       error.code === 'ERR_NETWORK' ||

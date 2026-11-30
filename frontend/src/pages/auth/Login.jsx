@@ -17,21 +17,15 @@ const Login = () => {
     setValue,
     formState: { errors },
   } = useForm({
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = async (data) => {
+  const doLogin = async (email, password) => {
     setLoading(true);
     try {
-      const user = await login(data.email, data.password);
-      if (!user) {
-        throw new Error('Invalid response from server');
-      }
-      toast.success(`Welcome back, ${user.name || user.email || 'User'}!`);
-      // Role-based redirect
+      const user = await login(email, password);
+      if (!user) throw new Error('No user returned');
+      toast.success(`Welcome, ${user.name || user.email}!`);
       if (user.role === 'student') navigate('/student/dashboard');
       else if (user.role === 'recruiter') navigate('/recruiter/dashboard');
       else if (user.role === 'placement_officer') navigate('/placement/dashboard');
@@ -44,10 +38,13 @@ const Login = () => {
     }
   };
 
-  // Quick credentials helper for demonstration
-  const setDemo = (email, password) => {
+  const onSubmit = (data) => doLogin(data.email, data.password);
+
+  // Quick-login: fill + immediately submit
+  const quickLogin = (email, password) => {
     setValue('email', email);
     setValue('password', password);
+    doLogin(email, password);
   };
 
   return (
@@ -76,10 +73,7 @@ const Login = () => {
               placeholder="you@college.edu or company.com"
               {...register('email', {
                 required: 'Email is required',
-                pattern: {
-                  value: /^\S+@\S+\.\S+$/,
-                  message: 'Invalid email address',
-                },
+                pattern: { value: /^\S+@\S+\.\S+$/, message: 'Invalid email address' },
               })}
               className="input-field pl-9"
             />
@@ -126,32 +120,32 @@ const Login = () => {
           disabled={loading}
           className="btn-primary w-full justify-center py-2.5 shadow-md shadow-primary-600/20 text-sm mt-2"
         >
-          {loading ? 'Authenticating...' : 'Sign In'}
+          {loading ? 'Signing in…' : 'Sign In'}
           <ArrowRight className="w-4 h-4 ml-1" />
         </button>
       </form>
 
-      {/* Demo helper */}
+      {/* Quick-login helper */}
       <div className="mt-6 pt-4 border-t border-gray-100 text-center">
         <p className="text-[11px] text-gray-400 font-medium mb-2">Quick test accounts:</p>
         <div className="flex flex-wrap justify-center gap-1.5 text-[11px]">
           <button
             type="button"
-            onClick={() => setDemo('rahul.student@test.com', 'Test@1234')}
+            onClick={() => quickLogin('rahul.student@test.com', 'Test@1234')}
             className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100"
           >
             Student
           </button>
           <button
             type="button"
-            onClick={() => setDemo('priya.recruiter@google.com', 'Test@1234')}
+            onClick={() => quickLogin('priya.recruiter@google.com', 'Test@1234')}
             className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 hover:bg-purple-100"
           >
             Recruiter
           </button>
           <button
             type="button"
-            onClick={() => setDemo('admin@campus.edu', 'Admin@1234')}
+            onClick={() => quickLogin('admin@campus.edu', 'Admin@1234')}
             className="px-2 py-0.5 rounded bg-red-50 text-red-700 hover:bg-red-100"
           >
             Admin
