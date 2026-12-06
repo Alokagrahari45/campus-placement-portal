@@ -303,7 +303,7 @@ const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
-  timeout: IS_DEMO_MODE ? 1500 : 10000,
+  timeout: IS_DEMO_MODE ? 1500 : 30000,
   ...(IS_DEMO_MODE && { adapter: demoAdapter }),
 });
 
@@ -323,7 +323,7 @@ api.interceptors.response.use(
       error.code === 'ECONNABORTED' ||
       !error.response;
 
-    if (isNetworkError && error.config) {
+    if (IS_DEMO_MODE && isNetworkError && error.config) {
       console.warn('Backend server offline or unreachable. Using seamless client-side storage fallback.');
       return Promise.resolve(handleFallback(error.config));
     }
